@@ -1,0 +1,139 @@
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.1.0'
+    id 'io.spring.dependency-management' version '1.1.0'
+    id 'application'
+}
+
+group = 'com.urbansound'
+version = '1.0.0'
+sourceCompatibility = '17'
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Spring Boot dependencies
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-configuration-processor'
+
+    // AWS SDK
+    implementation platform('software.amazon.awssdk:bom:2.20.0')
+    implementation 'software.amazon.awssdk:s3'
+    implementation 'software.amazon.awssdk:dynamodb'
+    implementation 'software.amazon.awssdk:lambda'
+    implementation 'software.amazon.awssdk:sns'
+
+    // Audio processing libraries
+    implementation 'org.apache.commons:commons-math3:3.6.1'
+    implementation 'com.github.wendykierp:JTransforms:3.1'
+
+    // JSON processing
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.core:jackson-core'
+
+    // Logging
+    implementation 'org.slf4j:slf4j-api'
+    implementation 'ch.qos.logback:logback-classic'
+
+    // Testing dependencies
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-core'
+    testImplementation 'org.testcontainers:junit-jupiter'
+
+    // Development tools
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+}
+
+application {
+    mainClass = 'com.urbansound.UrbanSoundscapeAnalyzerApplication'
+}
+
+// Java Swing application task
+task runSwingApp(type: JavaExec) {
+    group = 'application'
+    description = 'Run the Java Swing frontend application'
+    classpath = sourceSets.main.runtimeClasspath
+    main = 'com.urbansound.frontend.MainFrame'
+
+    // Enable audio system access
+    jvmArgs = [
+        '-Djava.awt.headless=false',
+        '--add-opens=java.desktop/sun.awt=ALL-UNNAMED'
+    ]
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+        exceptionFormat "full"
+    }
+}
+
+jar {
+    enabled = false
+}
+
+bootJar {
+    archiveFileName = 'urban-soundscape-analyzer-1.0.jar'
+    mainClass = 'com.urbansound.UrbanSoundscapeAnalyzerApplication'
+}
+
+// Custom tasks
+task buildFrontend {
+    group = 'build'
+    description = 'Compile Java Swing frontend classes'
+
+    doLast {
+        exec {
+            workingDir projectDir
+            commandLine 'javac', '-cp', 'build/classes/java/main', 'frontend/*.java'
+        }
+    }
+}
+
+task packageAll {
+    group = 'build'
+    description = 'Package complete application with frontend and backend'
+    dependsOn bootJar, buildFrontend
+}
+
+// AWS deployment tasks
+task deployAWS {
+    group = 'deployment'
+    description = 'Deploy CloudFormation stack to AWS'
+
+    doLast {
+        exec {
+            commandLine 'aws', 'cloudformation', 'deploy',
+                       '--template-file', 'aws-config/CloudFormation-template.yml',
+                       '--stack-name', 'urban-sound-analyzer',
+                       '--capabilities', 'CAPABILITY_IAM'
+        }
+    }
+}
+
+task createDockerImage {
+    group = 'deployment'  
+    description = 'Build Docker image for the application'
+    dependsOn bootJar
+
+    doLast {
+        exec {
+            commandLine 'docker', 'build', '-t', 'urban-sound-analyzer:latest', '.'
+        }
+    }
+}

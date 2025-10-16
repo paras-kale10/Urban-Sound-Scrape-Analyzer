@@ -1,0 +1,144 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Urban Soundscape Analyzer - AWS Infrastructure'
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: urban-sound-analyzer-bucket
+    Description: S3 bucket for audio files
+
+  TableName:
+    Type: String
+    Default: sound-classifications
+    Description: DynamoDB table for classification results
+
+Resources:
+  # S3 Bucket for audio files
+  AudioFilesBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # DynamoDB Table for classification results
+  ClassificationTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref TableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: TimestampIndex
+          KeySchema:
+            - AttributeName: timestamp
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  # Lambda function for audio processing
+  AudioProcessingFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: sound-classifier-function
+      Runtime: python3.9
+      Handler: lambda_function.lambda_handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        ZipFile: |
+          import json
+          import boto3
+          import base64
+
+          def lambda_handler(event, context):
+              # Audio classification logic here
+              # This would integrate with ML model
+
+              classification_result = {
+                  'soundClass': 'Normal Traffic',
+                  'confidence': 0.85,
+                  'timestamp': int(time.time() * 1000),
+                  'isEmergency': False
+              }
+
+              return {
+                  'statusCode': 200,
+                  'body': json.dumps(classification_result)
+              }
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref AudioFilesBucket
+          TABLE_NAME: !Ref ClassificationTable
+
+  # IAM Role for Lambda
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: S3Access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub "${AudioFilesBucket}/*"
+        - PolicyName: DynamoDBAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource: !GetAtt ClassificationTable.Arn
+
+  # SNS Topic for emergency alerts
+  EmergencyAlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: emergency-alerts
+      DisplayName: Emergency Sound Detection Alerts
+
+Outputs:
+  BucketName:
+    Description: S3 Bucket for audio files
+    Value: !Ref AudioFilesBucket
+
+  TableName:
+    Description: DynamoDB table for classifications
+    Value: !Ref ClassificationTable
+
+  LambdaFunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt AudioProcessingFunction.Arn
+
+  SNSTopicArn:
+    Description: SNS topic for emergency alerts
+    Value: !Ref EmergencyAlertTopic

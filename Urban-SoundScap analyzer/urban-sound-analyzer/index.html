@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Soundscape Analyzer for Public Safety</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1>Urban Soundscape Analyzer for Public Safety</h1>
+                <div class="status-indicators">
+                    <div class="status-item" id="monitoring-status">
+                        <div class="status-dot inactive"></div>
+                        <span>Monitoring Inactive</span>
+                    </div>
+                    <div class="status-item" id="cloud-status">
+                        <div class="status-dot connected"></div>
+                        <span>Cloud Connected</span>
+                    </div>
+                    <div class="status-item" id="model-status">
+                        <div class="status-dot ready"></div>
+                        <span>Model Ready</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Emergency Alert Banner -->
+        <div id="emergency-banner" class="emergency-banner hidden">
+            <div class="banner-content">
+                <span class="alert-icon">⚠️</span>
+                <span id="emergency-message">EMERGENCY DETECTED: Emergency Siren - Confidence 94.2%</span>
+                <button class="close-alert" onclick="closeEmergencyAlert()">&times;</button>
+            </div>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <button id="start-monitoring" class="btn btn-primary" onclick="startMonitoring()">
+                <span class="btn-icon">▶️</span> Start Monitoring
+            </button>
+            <button id="stop-monitoring" class="btn btn-secondary" onclick="stopMonitoring()" disabled>
+                <span class="btn-icon">⏹️</span> Stop Monitoring
+            </button>
+            <button class="btn btn-outline" onclick="uploadAudioFile()">
+                <span class="btn-icon">📁</span> Upload Audio File
+            </button>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="main-grid">
+            <!-- Audio Visualization Panel -->
+            <div class="panel audio-panel">
+                <div class="panel-header">
+                    <h3>Audio Visualization</h3>
+                    <span id="current-time" class="timestamp"></span>
+                </div>
+                <div class="panel-content">
+                    <div class="waveform-container">
+                        <canvas id="waveform" width="400" height="100"></canvas>
+                    </div>
+                    <div class="audio-info">
+                        <div class="current-classification">
+                            <label>Current Classification:</label>
+                            <span id="current-class" class="class-name">Normal Traffic</span>
+                            <span id="current-confidence" class="confidence">76.3%</span>
+                        </div>
+                        <div class="sound-meter">
+                            <label>Sound Level:</label>
+                            <div class="meter-container">
+                                <div id="sound-level-bar" class="sound-bar"></div>
+                                <span id="sound-level-text" class="level-text">-45 dB</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Classification Results Panel -->
+            <div class="panel results-panel">
+                <div class="panel-header">
+                    <h3>Classification Results</h3>
+                    <button class="btn btn-sm" onclick="clearResults()">Clear History</button>
+                </div>
+                <div class="panel-content">
+                    <div class="results-table-container">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Sound Class</th>
+                                    <th>Confidence</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-tbody">
+                                <!-- Results will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alert Management Panel -->
+            <div class="panel alerts-panel">
+                <div class="panel-header">
+                    <h3>Alert Management</h3>
+                    <button class="btn btn-sm" onclick="openSettings()">Settings</button>
+                </div>
+                <div class="panel-content">
+                    <div class="alert-section">
+                        <h4>Emergency Contacts</h4>
+                        <div class="contacts-list" id="emergency-contacts">
+                            <!-- Contacts will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    <div class="alert-section">
+                        <h4>Recent Alerts</h4>
+                        <div class="alert-history" id="alert-history">
+                            <!-- Alert history will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status Panel -->
+            <div class="panel system-panel">
+                <div class="panel-header">
+                    <h3>System Status</h3>
+                    <button class="btn btn-sm" onclick="refreshStatus()">Refresh</button>
+                </div>
+                <div class="panel-content">
+                    <div class="aws-services">
+                        <h4>AWS Services</h4>
+                        <div id="aws-status" class="service-status">
+                            <!-- AWS status will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    <div class="metrics-section">
+                        <h4>System Metrics</h4>
+                        <div class="metrics-grid" id="system-metrics">
+                            <!-- Metrics will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>System Settings</h3>
+                <button class="close-modal" onclick="closeSettings()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <label>Audio Input Source:</label>
+                    <select id="audio-source">
+                        <option value="microphone">Microphone</option>
+                        <option value="file">Audio File</option>
+                        <option value="stream">Network Stream</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label>Classification Sensitivity:</label>
+                    <input type="range" id="sensitivity" min="50" max="100" value="75">
+                    <span id="sensitivity-value">75%</span>
+                </div>
+                <div class="setting-group">
+                    <label>Alert Threshold:</label>
+                    <input type="range" id="alert-threshold" min="70" max="95" value="85">
+                    <span id="threshold-value">85%</span>
+                </div>
+                <div class="setting-group">
+                    <label>Notification Methods:</label>
+                    <div class="checkbox-group">
+                        <label><input type="checkbox" checked> Email Alerts</label>
+                        <label><input type="checkbox" checked> SMS Alerts</label>
+                        <label><input type="checkbox" checked> Dashboard Alerts</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+                <button class="btn btn-secondary" onclick="closeSettings()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Upload Modal -->
+    <div id="upload-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Upload Audio File</h3>
+                <button class="close-modal" onclick="closeUploadModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="upload-area" onclick="document.getElementById('audio-file').click()">
+                    <div class="upload-icon">📁</div>
+                    <p>Click to select audio file or drag and drop</p>
+                    <p class="file-types">Supported: MP3, WAV, FLAC</p>
+                    <input type="file" id="audio-file" accept=".mp3,.wav,.flac" style="display: none;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="processUploadedFile()">Analyze File</button>
+                <button class="btn btn-secondary" onclick="closeUploadModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: urban-soundscape-analyzer
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+# AWS Configuration
+aws:
+  region: us-east-1
+  s3:
+    bucket-name: urban-sound-analyzer-bucket
+  dynamodb:
+    table-name: sound-classifications
+  sns:
+    emergency-topic-arn: arn:aws:sns:us-east-1:123456789012:emergency-alerts
+  lambda:
+    function-name: sound-classifier-function
+
+# Audio Processing Configuration
+audio:
+  processing:
+    sample-rate: 44100
+    buffer-size: 4096
+    classification-interval: 1000 # milliseconds
+
+# Emergency Alert Configuration
+alerts:
+  confidence-threshold: 0.80
+  emergency-contacts:
+    - service: "Police"
+      phone: "911"
+      email: "dispatch@police.gov"
+    - service: "Fire Department"
+      phone: "911" 
+      email: "fire@emergency.gov"
